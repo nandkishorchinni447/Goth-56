@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brain Reactor Ultra</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #020617;
+    --card: rgba(15, 23, 42, 0.9);
+    --accent: #38bdf8;
+    --success: #22c55e;
+    --error: #f43f5e;
+    --gold: #fbbf24;
+  }
+
+  * { box-sizing: border-box; }
+
+  body { 
+    margin:0; font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+    background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+    color: white; display: flex; justify-content: center; align-items: center; 
+    min-height: 100vh; overflow: hidden;
+  }
+
+  /* Futuristic Neural Grid Background */
+  body::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image: 
+      linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { 
+    width: 90%; max-width: 420px; text-align: center; 
+    background: var(--card); padding: 2.5rem 1.5rem; 
+    border-radius: 32px; backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    z-index: 10; position: relative;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .logo-box {
+    width: 80px; height: 80px; margin: 0 auto 20px;
+    background: var(--accent); border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; box-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+    animation: pulse 2s infinite ease-in-out;
+  }
+
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  h1 { font-size: 2.2rem; margin: 0; font-weight: 800; letter-spacing: -1px; background: linear-gradient(to bottom, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  
+  .btn-group { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
+  
+  button { 
+    padding: 16px; font-size: 16px; font-weight: 700; border: none; border-radius: 16px; 
+    cursor: pointer; transition: all 0.2s ease; background: var(--accent); color: var(--bg);
+  }
+
+  button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  button:active { transform: translateY(0); }
+
+  .option-btn { 
+    background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.1);
+    font-size: 20px; padding: 22px;
+  }
+
+  .progress-bar { height: 6px; background: rgba(0,0,0,0.3); border-radius: 10px; margin: 20px 0; overflow: hidden; }
+  .fill { height: 100%; width: 100%; background: var(--accent); transition: width 0.05s linear; }
+  
+  .task { font-size: 38px; font-weight: 800; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+  
+  .shake { animation: shake 0.3s ease-in-out; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  
+  .hidden { display: none !important; }
+  #scoreDisplay { transition: all 0.3s; }
+  .streak-fire { color: var(--gold); font-weight: 900; text-shadow: 0 0 10px rgba(251, 191, 36, 0.5); }
+</style>
+</head>
+<body>
+
+<div class="container" id="homeScreen">
+  <div class="logo-box">🧠</div>
+  <h1>BRAIN REACTOR</h1>
+  <p style="color: #94a3b8; font-size: 14px; margin-top: 8px;">Quantum Cognitive Testing</p>
+  <div class="btn-group">
+    <button onclick="initGame('solo')">SOLO BLITZ</button>
+    <button onclick="initGame('friend')" style="background:transparent; color:var(--accent); border:2px solid var(--accent);">FRIEND VS MODE</button>
+  </div>
+</div>
+
+<div class="container hidden" id="gameScreen">
+  <div style="display: flex; justify-content: space-between; font-size: 12px; opacity: 0.7; font-weight: 700; letter-spacing: 1px;">
+    <span id="playerLabel">PLAYER 1</span>
+    <span id="scoreDisplay">SCORE: 0</span>
+  </div>
+  <div class="progress-bar"><div class="fill" id="timerBar"></div></div>
+  <div class="task" id="taskDisplay"></div>
+  <div class="options" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;" id="optionsBox">
+    <button class="option-btn" id="opt0"></button>
+    <button class="option-btn" id="opt1"></button>
+    <button class="option-btn" id="opt2"></button>
+    <button class="option-btn" id="opt3"></button>
+  </div>
+</div>
+
+<div class="container hidden" id="passScreen">
+  <h1 style="color: var(--accent);">PLAYER 1 DONE</h1>
+  <p style="margin: 20px 0; line-height: 1.6; color: #94a3b8;">Hand the device to <br><b style="color:white; font-size: 20px;">PLAYER 2</b></p>
+  <button onclick="startTurn()" style="width: 100%;">I'M READY</button>
+</div>
+
+<div class="container hidden" id="resultScreen">
+  <h1 id="resTitle">ANALYSIS COMPLETE</h1>
+  <div id="resStats" style="margin: 25px 0; font-size: 18px; line-height: 2;"></div>
+  <button onclick="location.reload()" style="width: 100%; background: white; color: black;">REBOOT SYSTEM</button>
+</div>
+
+<script>
+// --- AUDIO ENGINE ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSfx(freq, type, dur) {
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+
+const sfx = { 
+  ok: () => playSfx(880, 'sine', 0.1), 
+  no: () => { playSfx(150, 'triangle', 0.2); playSfx(100, 'triangle', 0.2); },
+  fanfare: () => { [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playSfx(f, 'sine', 0.4), i * 100)); }
+};
+
+// --- GAME STATE ---
+let game = {
+  mode: 'solo',
+  activePlayer: 0,
+  scores: [0, 0],
+  round: 0,
+  maxRounds: 10,
+  timer: null,
+  currentA: null,
+  streak: 0
+};
+
+function initGame(m) {
+  game.mode = m;
+  game.activePlayer = 0;
+  game.scores = [0, 0];
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  document.getElementById('homeScreen').classList.add('hidden');
+  startTurn();
+}
+
+function startTurn() {
+  game.round = 0;
+  game.streak = 0;
+  document.getElementById('passScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  document.getElementById('playerLabel').innerText = `PLAYER ${game.activePlayer + 1}`;
+  document.getElementById('scoreDisplay').innerText = `SCORE: 0`;
+  nextTask();
+}
+
+function nextTask() {
+  // Check End Conditions
+  if (game.mode === 'friend' && game.round >= game.maxRounds) {
+    if (game.activePlayer === 0) {
+      game.activePlayer = 1;
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('passScreen').classList.remove('hidden');
+    } else {
+      showResults();
+    }
+    return;
+  }
+
+  // Generate Task
+  const types = ['math', 'stroop', 'arrows'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  let task = {};
+
+  if (type === 'math') {
+    const a = Math.floor(Math.random() * 11) + 2, b = Math.floor(Math.random() * 11) + 2;
+    task = { q: `${a} × ${b}`, a: a*b, opts: [a*b, a*b+2, a*b-3, a*b+10].sort(()=>Math.random()-.5) };
+  } else if (type === 'stroop') {
+    const colors = ['RED', 'BLUE', 'GREEN', 'YELLOW'];
+    const t = colors[Math.floor(Math.random()*4)], c = colors[Math.floor(Math.random()*4)];
+    task = { q: `<span style="color:${c.toLowerCase()}">${t}</span><small style="display:block; font-size:12px; opacity:0.4; margin-top:10px;">MATCH?</small>`, a: t === c ? 'YES' : 'NO', opts: ['YES', 'NO'] };
+  } else {
+    const arrows = ['⬆️', '⬇️', '⬅️', '➡️'];
+    const target = arrows[Math.floor(Math.random()*4)];
+    task = { q: target, a: target, opts: [...arrows].sort(()=>Math.random()-.5) };
+  }
+
+  game.currentA = task.a;
+  document.getElementById('taskDisplay').innerHTML = task.q;
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((btn, i) => {
+    btn.classList.toggle('hidden', !task.opts[i]);
+    if (task.opts[i]) {
+      btn.innerText = task.opts[i];
+      btn.onclick = () => check(task.opts[i]);
+    }
+  });
+  
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(game.timer);
+  const start = Date.now();
+  const limit = game.mode === 'solo' ? 1800 : 2200; // Solo is slightly harder
+  game.timer = setInterval(() => {
+    const p = 1 - (Date.now() - start) / limit;
+    const bar = document.getElementById('timerBar');
+    bar.style.width = (p * 100) + '%';
+    bar.style.background = p < 0.3 ? 'var(--error)' : 'var(--accent)';
+    if (p <= 0) check(null);
+  }, 20);
+}
+
+function check(val) {
+  clearInterval(game.timer);
+  const scoreEl = document.getElementById('scoreDisplay');
+
+  if (val === game.currentA) {
+    sfx.ok();
+    game.streak++;
+    
+    // Streak Multiplier Logic
+    let mult = game.streak >= 5 ? 2 : (game.streak >= 3 ? 1.5 : 1);
+    game.scores[game.activePlayer] += (10 * mult);
+    
+    scoreEl.innerHTML = `SCORE: ${game.scores[game.activePlayer]} ${mult > 1 ? `<span class="streak-fire">${mult}x 🔥</span>` : ''}`;
+    
+    game.round++;
+    nextTask();
+  } else {
+    sfx.no();
+    game.streak = 0;
+    document.getElementById('gameScreen').classList.add('shake');
+    setTimeout(() => document.getElementById('gameScreen').classList.remove('shake'), 300);
+    
+    if (game.mode === 'solo') {
+      showResults();
+    } else {
+      game.round++;
+      nextTask();
+    }
+  }
+}
+
+function showResults() {
+  clearInterval(game.timer);
+  sfx.fanfare();
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  const res = document.getElementById('resStats');
+  
+  if (game.mode === 'solo') {
+    let level = "NEURAL INITIATE";
+    let color = "#94a3b8"; 
+
+    if (game.scores[0] >= 120) { level = "QUANTUM ARCHITECT"; color = "#f0abfc"; }
+    else if (game.scores[0] >= 80) { level = "COGNITIVE MASTER"; color = "#38bdf8"; }
+    else if (game.scores[0] >= 40) { level = "SYNAPTIC EXPERT"; color = "#22c55e"; }
+
+    res.innerHTML = `
+      FINAL SCORE: <b style="font-size: 28px; color: white;">${game.scores[0]}</b><br>
+      <div style="margin-top:15px; padding:15px; background:rgba(255,255,255,0.05); border-radius:15px;">
+        <span style="font-size:12px; opacity:0.6; letter-spacing:2px;">BRAIN LEVEL</span><br>
+        <b style="color:${color}; font-size: 22px; letter-spacing: 1px;">${level}</b>
+      </div>
+    `;
+  } else {
+    const p1 = game.scores[0];
+    const p2 = game.scores[1];
+    let winMsg = p1 > p2 ? "PLAYER 1 DOMINATES" : p2 > p1 ? "PLAYER 2 DOMINATES" : "NEURAL TIE";
+    
+    res.innerHTML = `
+      <b style="color:var(--accent); font-size: 24px;">${winMsg}</b><br>
+      <div style="display: flex; justify-content: space-around; margin-top: 20px; background:rgba(255,255,255,0.05); padding: 20px; border-radius:15px;">
+        <div><small style="display:block; opacity:0.5">P1 SCORE</small><b>${p1}</b></div>
+        <div style="width:1px; background:rgba(255,255,255,0.1)"></div>
+        <div><small style="display:block; opacity:0.5">P2 SCORE</small><b>${p2}</b></div>
+      </div>
+    `;
+  }
+}
+</script>
+</body>
+</html>
+
